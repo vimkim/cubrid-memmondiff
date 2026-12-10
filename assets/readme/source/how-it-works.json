@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "memmondiff data flow",
+    "locale": "en",
+    "output": ".archify/how-it-works/how-it-works.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/vimkim/cubrid-memmondiff",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "6718a14318d24a6c16831f92347843a6303443d6"
+    }
+  },
+  "stages": [
+    {
+      "label": "Input"
+    },
+    {
+      "label": "Parse + diff"
+    },
+    {
+      "label": "Load"
+    },
+    {
+      "label": "Query"
+    },
+    {
+      "label": "Output"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "before-dump",
+      "type": "external",
+      "label": "before memmon",
+      "sublabel": "<before_file>",
+      "stage": 0,
+      "row": 0,
+      "tag": "arg 1",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 158,
+          "end_line": 163,
+          "label": "cobra.ExactArgs(2)"
+        }
+      ]
+    },
+    {
+      "id": "after-dump",
+      "type": "external",
+      "label": "after memmon",
+      "sublabel": "<after_file>",
+      "stage": 0,
+      "row": 2,
+      "tag": "arg 2",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 158,
+          "end_line": 163,
+          "label": "cobra.ExactArgs(2)"
+        }
+      ]
+    },
+    {
+      "id": "differ",
+      "type": "backend",
+      "label": "Diff entries",
+      "sublabel": "after - before",
+      "stage": 1,
+      "row": 1,
+      "tag": "--min, --no-new",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 66,
+          "end_line": 95,
+          "label": "parseMemoryFile()"
+        },
+        {
+          "path": "main.go",
+          "line": 181,
+          "end_line": 196,
+          "label": "entries in before"
+        },
+        {
+          "path": "main.go",
+          "line": 198,
+          "end_line": 211,
+          "label": "new entries in after"
+        }
+      ]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite :memory:",
+      "sublabel": "table entries",
+      "stage": 2,
+      "row": 1,
+      "tag": "go-sqlite3",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 115,
+          "end_line": 148,
+          "label": "setupDatabase()"
+        }
+      ]
+    },
+    {
+      "id": "sql-filter",
+      "type": "backend",
+      "label": "--sql filter",
+      "sublabel": "WHERE + ORDER BY",
+      "stage": 3,
+      "row": 0,
+      "tag": "default",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 229,
+          "end_line": 238,
+          "label": "build SELECT"
+        }
+      ]
+    },
+    {
+      "id": "raw-query",
+      "type": "backend",
+      "label": "--raw-query",
+      "sublabel": "any SELECT",
+      "stage": 3,
+      "row": 2,
+      "tag": "experimental",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 222,
+          "end_line": 224,
+          "label": "raw query branch"
+        },
+        {
+          "path": "main.go",
+          "line": 350,
+          "end_line": 390,
+          "label": "printRawQuery()"
+        }
+      ]
+    },
+    {
+      "id": "diff-report",
+      "type": "frontend",
+      "label": "Diff report",
+      "sublabel": "rows + Total Diff",
+      "stage": 4,
+      "row": 0,
+      "tag": "stdout",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 286,
+          "end_line": 304,
+          "label": "row format"
+        },
+        {
+          "path": "main.go",
+          "line": 306,
+          "end_line": 313,
+          "label": "Total Diff"
+        }
+      ]
+    },
+    {
+      "id": "raw-rows",
+      "type": "frontend",
+      "label": "Raw rows",
+      "sublabel": "pipe-separated",
+      "stage": 4,
+      "row": 2,
+      "tag": "stdout",
+      "sources": [
+        {
+          "path": "main.go",
+          "line": 362,
+          "end_line": 387,
+          "label": "header + rows"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "before-lines",
+      "from": "before-dump",
+      "to": "differ",
+      "label": "dump text",
+      "variant": "emphasis"
+    },
+    {
+      "id": "after-lines",
+      "from": "after-dump",
+      "to": "differ",
+      "label": "dump text",
+      "variant": "emphasis"
+    },
+    {
+      "id": "diff-rows",
+      "from": "differ",
+      "to": "sqlite",
+      "label": "DiffEntry rows",
+      "variant": "emphasis"
+    },
+    {
+      "id": "filter-select",
+      "from": "sqlite",
+      "to": "sql-filter",
+      "label": "SELECT",
+      "variant": "emphasis"
+    },
+    {
+      "id": "raw-select",
+      "from": "sqlite",
+      "to": "raw-query",
+      "label": "SELECT"
+    },
+    {
+      "id": "report-out",
+      "from": "sql-filter",
+      "to": "diff-report",
+      "label": "sorted rows",
+      "variant": "emphasis"
+    },
+    {
+      "id": "raw-out",
+      "from": "raw-query",
+      "to": "raw-rows",
+      "label": "result set"
+    }
+  ]
+}

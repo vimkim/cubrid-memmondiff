@@ -1,3 +1,7 @@
 memmondiff-linux-amd64
 memmondiff-windows-amd64.exe
 memmondiff
+
+.archify/
+assets/readme/source/*.finalize*.json
+assets/readme/source/*.delivery.json
