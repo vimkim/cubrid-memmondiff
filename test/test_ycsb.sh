@@ -17,14 +17,16 @@ if ! ./${BINARY} --color=never ${TEST_DIR}/ycsb_before ${TEST_DIR}/ycsb_after >$
 fi
 
 # Compare results
+status=0
 if diff "${EXPECTED}" "${ACTUAL}" >/dev/null; then
     echo "PASS: ${TEST_NAME}"
 else
     echo "FAIL: ${TEST_NAME}"
     echo "Differences found:"
-    diff -u "${EXPECTED}" "${ACTUAL}"
-    delta "${EXPECTED}" "${ACTUAL}"
+    diff -u "${EXPECTED}" "${ACTUAL}" || true
+    status=1
 fi
 
 # Cleanup
 rm -f ${ACTUAL} ${BINARY}
+exit ${status}
