@@ -11,7 +11,7 @@
       "url": "https://github.com/vimkim/cubrid-memmondiff",
       "provider": "github",
       "link_mode": "web",
-      "revision": "6718a14318d24a6c16831f92347843a6303443d6"
+      "revision": "d8daa08e702f7bc5853dfc43dc213738f2cbdaa1"
     }
   },
   "stages": [
@@ -42,7 +42,7 @@
       "tag": "arg 1",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 158,
           "end_line": 163,
           "label": "cobra.ExactArgs(2)"
@@ -59,7 +59,7 @@
       "tag": "arg 2",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 158,
           "end_line": 163,
           "label": "cobra.ExactArgs(2)"
@@ -76,19 +76,19 @@
       "tag": "--min, --no-new",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 66,
           "end_line": 95,
           "label": "parseMemoryFile()"
         },
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 181,
           "end_line": 196,
           "label": "entries in before"
         },
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 198,
           "end_line": 211,
           "label": "new entries in after"
@@ -105,7 +105,7 @@
       "tag": "go-sqlite3",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 115,
           "end_line": 148,
           "label": "setupDatabase()"
@@ -122,7 +122,7 @@
       "tag": "default",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 229,
           "end_line": 238,
           "label": "build SELECT"
@@ -139,13 +139,13 @@
       "tag": "experimental",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 222,
           "end_line": 224,
           "label": "raw query branch"
         },
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 350,
           "end_line": 390,
           "label": "printRawQuery()"
@@ -162,13 +162,13 @@
       "tag": "stdout",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 286,
           "end_line": 304,
           "label": "row format"
         },
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 306,
           "end_line": 313,
           "label": "Total Diff"
@@ -185,7 +185,7 @@
       "tag": "stdout",
       "sources": [
         {
-          "path": "main.go",
+          "path": "cmd/memmondiff/main.go",
           "line": 362,
           "end_line": 387,
           "label": "header + rows"
