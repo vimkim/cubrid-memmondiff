@@ -9,10 +9,10 @@ after := "./testdata/ycsb_after"
 default:
     @just --list
 
-# Install this checkout as cubrid-memmondiff into $(go env GOPATH)/bin (go install names it after the module)
+# Install memmondiff from this checkout into $(go env GOPATH)/bin
 [group('setup')]
 install:
-    go install .
+    go install ./cmd/memmondiff
 
 # Diff the bundled YCSB snapshots (alias for run-ycsb)
 [group('run')]
@@ -99,7 +99,7 @@ fmt-check:
 # Build ./memmondiff for linux/amd64 (CGO is required by go-sqlite3)
 [group('build')]
 build:
-    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff .
+    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff ./cmd/memmondiff
 
 # Build the Linux and Windows release binaries
 [group('build')]
@@ -108,17 +108,17 @@ build-release: build-release-linux build-release-windows
 # Build memmondiff-linux-amd64
 [group('build')]
 build-release-linux:
-    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff-linux-amd64
+    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff-linux-amd64 ./cmd/memmondiff
 
 # Cross-build memmondiff-windows-amd64.exe with zig cc
 [group('build')]
 build-release-windows:
-    CGO_ENABLED=1 CC="zig cc -target x86_64-windows" GOOS=windows GOARCH=amd64 go build -o memmondiff-windows-amd64.exe
+    CGO_ENABLED=1 CC="zig cc -target x86_64-windows" GOOS=windows GOARCH=amd64 go build -o memmondiff-windows-amd64.exe ./cmd/memmondiff
 
 # Remove built binaries
 [group('build')]
 clean:
-    rm -f memmondiff cubrid-memmondiff memmondiff-linux-amd64 memmondiff-windows-amd64.exe
+    rm -f memmondiff memmondiff-linux-amd64 memmondiff-windows-amd64.exe
 
 # Regenerate the README diagram SVGs (set ARCHIFY to the archify skill directory)
 [group('docs')]

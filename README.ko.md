@@ -43,10 +43,10 @@ just --choose    # pick any other recipe from a menu
 Go만으로 설치하려면 다음을 실행합니다. go-sqlite3용 C 컴파일러는 이 경우에도 필요합니다.
 
 ```bash
-go install github.com/vimkim/cubrid-memmondiff@latest
+go install github.com/vimkim/cubrid-memmondiff/cmd/memmondiff@latest
 ```
 
-`go install`과 `just install`은 모두 바이너리를 `$(go env GOPATH)/bin`에 `cubrid-memmondiff`라는 이름으로 설치합니다. Go가 모듈 경로를 따라 이름을 정하기 때문입니다. `just build`와 릴리스 파일은 `memmondiff`라는 이름을 그대로 씁니다.
+`go install`과 `just install`은 모두 `memmondiff`를 `$(go env GOPATH)/bin`에 설치합니다.
 
 ## 사용법
 

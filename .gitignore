@@ -1,7 +1,6 @@
-memmondiff-linux-amd64
-memmondiff-windows-amd64.exe
-memmondiff
-cubrid-memmondiff
+/memmondiff-linux-amd64
+/memmondiff-windows-amd64.exe
+/memmondiff
 
 .archify/
 assets/readme/source/*.finalize*.json

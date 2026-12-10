@@ -43,10 +43,10 @@ just --choose    # pick any other recipe from a menu
 To install with Go alone (a C compiler is still required for go-sqlite3):
 
 ```bash
-go install github.com/vimkim/cubrid-memmondiff@latest
+go install github.com/vimkim/cubrid-memmondiff/cmd/memmondiff@latest
 ```
 
-`go install` and `just install` both put the binary in `$(go env GOPATH)/bin` as `cubrid-memmondiff`, because Go names it after the module path. `just build` and the release assets keep the `memmondiff` name.
+`go install` and `just install` both put `memmondiff` in `$(go env GOPATH)/bin`.
 
 ## Usage
 
