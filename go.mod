@@ -1,4 +1,4 @@
-module memmondiff
+module github.com/vimkim/cubrid-memmondiff
 
 go 1.23.2
 

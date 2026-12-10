@@ -40,7 +40,13 @@ just run-ycsb    # build ./memmondiff and diff the bundled YCSB snapshots
 just --choose    # pick any other recipe from a menu
 ```
 
-`just install`은 `go install .`을 실행해 `memmondiff`를 `$(go env GOPATH)/bin`에 설치합니다. 원격 경로로 `go install github.com/vimkim/cubrid-memmondiff@latest`를 실행하면 실패합니다. `go.mod`의 모듈 이름이 `memmondiff`이기 때문입니다.
+Go만으로 설치하려면 다음을 실행합니다. go-sqlite3용 C 컴파일러는 이 경우에도 필요합니다.
+
+```bash
+go install github.com/vimkim/cubrid-memmondiff@latest
+```
+
+`go install`과 `just install`은 모두 바이너리를 `$(go env GOPATH)/bin`에 `cubrid-memmondiff`라는 이름으로 설치합니다. Go가 모듈 경로를 따라 이름을 정하기 때문입니다. `just build`와 릴리스 파일은 `memmondiff`라는 이름을 그대로 씁니다.
 
 ## 사용법
 

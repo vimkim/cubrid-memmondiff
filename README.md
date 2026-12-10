@@ -40,7 +40,13 @@ just run-ycsb    # build ./memmondiff and diff the bundled YCSB snapshots
 just --choose    # pick any other recipe from a menu
 ```
 
-`just install` runs `go install .` and puts `memmondiff` in `$(go env GOPATH)/bin`. Remote `go install github.com/vimkim/cubrid-memmondiff@latest` fails because `go.mod` declares the module as `memmondiff`.
+To install with Go alone (a C compiler is still required for go-sqlite3):
+
+```bash
+go install github.com/vimkim/cubrid-memmondiff@latest
+```
+
+`go install` and `just install` both put the binary in `$(go env GOPATH)/bin` as `cubrid-memmondiff`, because Go names it after the module path. `just build` and the release assets keep the `memmondiff` name.
 
 ## Usage
 

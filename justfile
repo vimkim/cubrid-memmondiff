@@ -9,7 +9,7 @@ after := "./testdata/ycsb_after"
 default:
     @just --list
 
-# Install memmondiff from this checkout into $(go env GOPATH)/bin
+# Install this checkout as cubrid-memmondiff into $(go env GOPATH)/bin (go install names it after the module)
 [group('setup')]
 install:
     go install .
@@ -99,7 +99,7 @@ fmt-check:
 # Build ./memmondiff for linux/amd64 (CGO is required by go-sqlite3)
 [group('build')]
 build:
-    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build .
+    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff .
 
 # Build the Linux and Windows release binaries
 [group('build')]
@@ -118,7 +118,7 @@ build-release-windows:
 # Remove built binaries
 [group('build')]
 clean:
-    rm -f memmondiff memmondiff-linux-amd64 memmondiff-windows-amd64.exe
+    rm -f memmondiff cubrid-memmondiff memmondiff-linux-amd64 memmondiff-windows-amd64.exe
 
 # Regenerate the README diagram SVGs (set ARCHIFY to the archify skill directory)
 [group('docs')]
