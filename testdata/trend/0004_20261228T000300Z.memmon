@@ -1,0 +1,11 @@
+====================cubrid memmon====================
+Server Name: demodb
+Total Memory Usage: 1742016 Bytes (for meta info: 17920 Bytes)
+-----------------------------------------------------
+	File Name                                                                                            |      Memory Usage(Ratio)
+	storage/page_buffer.c:4939                                                                           |           1048576 Bytes( 60%)
+	query/xasl_cache.c:406                                                                               |            524288 Bytes( 30%)
+	query/query_manager.c:294                                                                            |             90112 Bytes(  5%)
+	session/session.c:728                                                                                |             16416 Bytes(  0%)
+	connection/server_support.c:2074                                                                     |             62624 Bytes(  3%)
+-----------------------------------------------------

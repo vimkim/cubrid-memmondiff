@@ -4,6 +4,7 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 
 before := "./testdata/ycsb_before"
 after := "./testdata/ycsb_after"
+trend_dir := "./testdata/trend"
 
 [private]
 default:
@@ -12,69 +13,52 @@ default:
 # Install memmondiff from this checkout into $(go env GOPATH)/bin
 [group('setup')]
 install:
-    go install ./cmd/memmondiff
+    CGO_ENABLED=0 go install ./cmd/memmondiff
 
-# Diff the bundled YCSB snapshots (alias for run-ycsb)
+# Diff the bundled YCSB snapshots
 [group('run')]
-run: run-ycsb
+run-diff: build
+    ./memmondiff diff --human --changed {{before}} {{after}}
 
-# Diff the bundled YCSB before/after memmon snapshots
+# Diff the bundled YCSB snapshots aggregated by module
 [group('run')]
-run-ycsb: build
-    ./memmondiff {{before}} {{after}}
+run-diff-module: build
+    ./memmondiff diff --group-by module --human --changed {{before}} {{after}}
 
-# Show only entries that grew by at least 10000 bytes (deprecated --min flag)
+# Analyze leak trends across the bundled 4-snapshot series
 [group('run')]
-run-min-10000: build
-    ./memmondiff --min=10000 {{before}} {{after}}
+run-trend: build
+    ./memmondiff trend --human --sort leak-score {{trend_dir}}
 
-# Show only entries that grew by at least 10 bytes (deprecated --min flag)
+# Preview periodic collection in dry-run mode
 [group('run')]
-run-min-10: build
-    ./memmondiff --min=10 {{before}} {{after}}
+run-collect-dry: build
+    ./memmondiff collect --db demodb --interval 30s --count 5 --dry-run
 
-# Hide new entries and keep growth of at least 10000 bytes (deprecated flags)
+# Generate offline HTML reports for YCSB diff and trend fixtures in /tmp
 [group('run')]
-run-no-new: build
-    ./memmondiff --no-new --min=10000 {{before}} {{after}}
-
-# Print growth of at least 10000 bytes with comma-separated numbers
-[group('run')]
-pretty-print: build
-    ./memmondiff --min=10000 --pretty-print {{before}} {{after}}
-
-# Filter with a SQL WHERE clause: growth >= 10000 on existing entries
-[group('run')]
-run-sql-min-10000-no-new: build
-    ./memmondiff --sql="diff >= 10000 AND before <> 0" {{before}} {{after}}
-
-# Run a raw SELECT over the entries table, largest growth first
-[group('run')]
-run-raw-query: build
-    ./memmondiff --raw-query='SELECT filename, diff, after, before FROM entries WHERE diff >= 10000 AND before <> 0 ORDER BY diff DESC' {{before}} {{after}}
-
-# Sum the growth of existing entries that grew by at least 10000 bytes
-[group('run')]
-run-raw-query-filtered-total: build
-    ./memmondiff --raw-query='SELECT sum(diff) FROM entries WHERE diff >= 10000 AND before <> 0 ORDER BY diff DESC' {{before}} {{after}}
-
-# Sum the diff of every entry with a raw query
-[group('run')]
-run-raw-query-total: build
-    ./memmondiff --raw-query='SELECT sum(diff) FROM entries' {{before}} {{after}}
+run-html: build
+    ./memmondiff diff --html /tmp/memmondiff-ycsb-diff.html {{before}} {{after}} >/dev/null
+    ./memmondiff trend --html /tmp/memmondiff-trend.html {{trend_dir}} >/dev/null
+    @echo "Wrote /tmp/memmondiff-ycsb-diff.html and /tmp/memmondiff-trend.html"
 
 # Print the CLI help
 [group('run')]
 help: build
     ./memmondiff --help
 
-# Run vet and the formatting check
+# Run vet and gofmt check
 [group('check')]
 check: vet fmt-check
 
-# Run the golden-output tests (alias for test-ycsb)
+# Run unit tests with race detector
 [group('check')]
-tests: test-ycsb
+test:
+    go test -race ./...
+
+# Run unit tests and the golden-output YCSB diff check
+[group('check')]
+tests: test test-ycsb
 
 # Compare the YCSB diff against testdata/expected_ycsb.txt
 [group('check')]
@@ -86,7 +70,7 @@ test-ycsb: build
 vet:
     go vet ./...
 
-# Format the Go sources
+# Format all Go sources
 [group('check')]
 fmt:
     gofmt -w .
@@ -96,29 +80,36 @@ fmt:
 fmt-check:
     gofmt -l . | (! grep .)
 
-# Build ./memmondiff for linux/amd64 (CGO is required by go-sqlite3)
+# Build ./memmondiff as a static pure-Go binary
 [group('build')]
 build:
-    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff ./cmd/memmondiff
+    CGO_ENABLED=0 go build -o memmondiff ./cmd/memmondiff
 
-# Build the Linux and Windows release binaries
+# Build static release binaries for Linux, macOS, and Windows
 [group('build')]
-build-release: build-release-linux build-release-windows
+build-release: build-release-linux build-release-darwin build-release-windows
 
-# Build memmondiff-linux-amd64
+# Build Linux amd64 and arm64 binaries
 [group('build')]
 build-release-linux:
-    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff-linux-amd64 ./cmd/memmondiff
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o memmondiff-linux-amd64 ./cmd/memmondiff
+    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o memmondiff-linux-arm64 ./cmd/memmondiff
 
-# Cross-build memmondiff-windows-amd64.exe with zig cc
+# Build macOS amd64 and arm64 binaries
+[group('build')]
+build-release-darwin:
+    CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o memmondiff-darwin-amd64 ./cmd/memmondiff
+    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o memmondiff-darwin-arm64 ./cmd/memmondiff
+
+# Build Windows amd64 binary (pure-Go, no CGO/Zig required)
 [group('build')]
 build-release-windows:
-    CGO_ENABLED=1 CC="zig cc -target x86_64-windows" GOOS=windows GOARCH=amd64 go build -o memmondiff-windows-amd64.exe ./cmd/memmondiff
+    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o memmondiff-windows-amd64.exe ./cmd/memmondiff
 
 # Remove built binaries
 [group('build')]
 clean:
-    rm -f memmondiff memmondiff-linux-amd64 memmondiff-windows-amd64.exe
+    rm -f memmondiff memmondiff-linux-* memmondiff-darwin-* memmondiff-windows-* SHA256SUMS.txt
 
 # Regenerate the README diagram SVGs (set ARCHIFY to the archify skill directory)
 [group('docs')]

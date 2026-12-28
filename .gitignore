@@ -1,6 +1,8 @@
-/memmondiff-linux-amd64
-/memmondiff-windows-amd64.exe
 /memmondiff
+/memmondiff-linux-*
+/memmondiff-darwin-*
+/memmondiff-windows-*
+/SHA256SUMS.txt
 
 .archify/
 assets/readme/source/*.finalize*.json

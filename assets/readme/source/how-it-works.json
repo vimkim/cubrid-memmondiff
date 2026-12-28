@@ -11,21 +11,18 @@
       "url": "https://github.com/vimkim/cubrid-memmondiff",
       "provider": "github",
       "link_mode": "web",
-      "revision": "d8daa08e702f7bc5853dfc43dc213738f2cbdaa1"
+      "revision": "HEAD"
     }
   },
   "stages": [
     {
-      "label": "Input"
+      "label": "Capture / Input"
     },
     {
-      "label": "Parse + diff"
+      "label": "Parse"
     },
     {
-      "label": "Load"
-    },
-    {
-      "label": "Query"
+      "label": "Analyze + SQL"
     },
     {
       "label": "Output"
@@ -33,213 +30,226 @@
   ],
   "nodes": [
     {
-      "id": "before-dump",
+      "id": "collect",
       "type": "external",
-      "label": "before memmon",
-      "sublabel": "<before_file>",
+      "label": "collect",
+      "sublabel": "periodic cubrid memmon",
       "stage": 0,
       "row": 0,
-      "tag": "arg 1",
+      "tag": "manifest.json",
       "sources": [
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 158,
-          "end_line": 163,
-          "label": "cobra.ExactArgs(2)"
+          "path": "internal/collect/collect.go",
+          "line": 84,
+          "end_line": 120,
+          "label": "collect.Run()"
         }
       ]
     },
     {
-      "id": "after-dump",
+      "id": "dumps",
       "type": "external",
-      "label": "after memmon",
-      "sublabel": "<after_file>",
+      "label": "memmon dumps",
+      "sublabel": "2 files or N dir",
       "stage": 0,
       "row": 2,
-      "tag": "arg 2",
+      "tag": "diff / trend",
       "sources": [
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 158,
-          "end_line": 163,
-          "label": "cobra.ExactArgs(2)"
+          "path": "internal/trend/trend.go",
+          "line": 67,
+          "end_line": 97,
+          "label": "LoadSnapshots()"
         }
       ]
     },
     {
-      "id": "differ",
+      "id": "parser",
       "type": "backend",
-      "label": "Diff entries",
-      "sublabel": "after - before",
+      "label": "Header + site parser",
+      "sublabel": "Total, Meta, module/file:line",
       "stage": 1,
       "row": 1,
-      "tag": "--min, --no-new",
+      "tag": "internal/parser",
       "sources": [
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 66,
-          "end_line": 95,
-          "label": "parseMemoryFile()"
+          "path": "internal/parser/parser.go",
+          "line": 52,
+          "end_line": 183,
+          "label": "ParseFile / ParseReader"
+        }
+      ]
+    },
+    {
+      "id": "diff-engine",
+      "type": "backend",
+      "label": "Diff engine",
+      "sublabel": "after - before, Header vs Sum",
+      "stage": 2,
+      "row": 0,
+      "tag": "site / file / module",
+      "sources": [
+        {
+          "path": "internal/diff/diff.go",
+          "line": 87,
+          "end_line": 180,
+          "label": "diff.Compare()"
+        }
+      ]
+    },
+    {
+      "id": "trend-engine",
+      "type": "backend",
+      "label": "Trend leak engine",
+      "sublabel": "monotonic, OLS slope, R2",
+      "stage": 2,
+      "row": 1,
+      "tag": "LeakScore",
+      "sources": [
+        {
+          "path": "internal/trend/trend.go",
+          "line": 159,
+          "end_line": 260,
+          "label": "trend.Analyze()"
         },
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 181,
-          "end_line": 196,
-          "label": "entries in before"
-        },
-        {
-          "path": "cmd/memmondiff/main.go",
-          "line": 198,
-          "end_line": 211,
-          "label": "new entries in after"
+          "path": "internal/trend/trend.go",
+          "line": 407,
+          "end_line": 492,
+          "label": "computeSeries()"
         }
       ]
     },
     {
       "id": "sqlite",
       "type": "database",
-      "label": "SQLite :memory:",
-      "sublabel": "table entries",
+      "label": "Pure-Go SQLite",
+      "sublabel": "entries, trends, samples",
       "stage": 2,
-      "row": 1,
-      "tag": "go-sqlite3",
-      "sources": [
-        {
-          "path": "cmd/memmondiff/main.go",
-          "line": 115,
-          "end_line": 148,
-          "label": "setupDatabase()"
-        }
-      ]
-    },
-    {
-      "id": "sql-filter",
-      "type": "backend",
-      "label": "--sql filter",
-      "sublabel": "WHERE + ORDER BY",
-      "stage": 3,
-      "row": 0,
-      "tag": "default",
-      "sources": [
-        {
-          "path": "cmd/memmondiff/main.go",
-          "line": 229,
-          "end_line": 238,
-          "label": "build SELECT"
-        }
-      ]
-    },
-    {
-      "id": "raw-query",
-      "type": "backend",
-      "label": "--raw-query",
-      "sublabel": "any SELECT",
-      "stage": 3,
       "row": 2,
-      "tag": "experimental",
+      "tag": "modernc.org/sqlite",
       "sources": [
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 222,
-          "end_line": 224,
-          "label": "raw query branch"
+          "path": "internal/store/store.go",
+          "line": 82,
+          "end_line": 162,
+          "label": "OpenDiffDB()"
         },
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 350,
-          "end_line": 390,
-          "label": "printRawQuery()"
+          "path": "internal/store/store.go",
+          "line": 165,
+          "end_line": 297,
+          "label": "OpenTrendDB()"
         }
       ]
     },
     {
-      "id": "diff-report",
+      "id": "cli-out",
       "type": "frontend",
-      "label": "Diff report",
-      "sublabel": "rows + Total Diff",
-      "stage": 4,
+      "label": "Structured stdout",
+      "sublabel": "table, plain, json, csv, tsv",
+      "stage": 3,
       "row": 0,
-      "tag": "stdout",
+      "tag": "stdout / stderr",
       "sources": [
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 286,
-          "end_line": 304,
-          "label": "row format"
+          "path": "internal/output/format.go",
+          "line": 140,
+          "end_line": 165,
+          "label": "RenderDiff()"
         },
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 306,
-          "end_line": 313,
-          "label": "Total Diff"
+          "path": "internal/output/format.go",
+          "line": 315,
+          "end_line": 345,
+          "label": "RenderTrend()"
         }
       ]
     },
     {
-      "id": "raw-rows",
+      "id": "html-out",
       "type": "frontend",
-      "label": "Raw rows",
-      "sublabel": "pipe-separated",
-      "stage": 4,
+      "label": "Offline HTML report",
+      "sublabel": "SVG charts + sortable table",
+      "stage": 3,
       "row": 2,
-      "tag": "stdout",
+      "tag": "--html",
       "sources": [
         {
-          "path": "cmd/memmondiff/main.go",
-          "line": 362,
-          "end_line": 387,
-          "label": "header + rows"
+          "path": "internal/output/html.go",
+          "line": 86,
+          "end_line": 132,
+          "label": "RenderDiffHTML()"
+        },
+        {
+          "path": "internal/output/html.go",
+          "line": 169,
+          "end_line": 225,
+          "label": "RenderTrendHTML()"
         }
       ]
     }
   ],
   "flows": [
     {
-      "id": "before-lines",
-      "from": "before-dump",
-      "to": "differ",
-      "label": "dump text",
+      "id": "collect-to-parser",
+      "from": "collect",
+      "to": "parser",
+      "label": "*.memmon",
       "variant": "emphasis"
     },
     {
-      "id": "after-lines",
-      "from": "after-dump",
-      "to": "differ",
-      "label": "dump text",
+      "id": "dumps-to-parser",
+      "from": "dumps",
+      "to": "parser",
+      "label": "snapshot text",
       "variant": "emphasis"
     },
     {
-      "id": "diff-rows",
-      "from": "differ",
+      "id": "parser-to-diff",
+      "from": "parser",
+      "to": "diff-engine",
+      "label": "2 snapshots",
+      "variant": "emphasis"
+    },
+    {
+      "id": "parser-to-trend",
+      "from": "parser",
+      "to": "trend-engine",
+      "label": "N snapshots",
+      "variant": "emphasis"
+    },
+    {
+      "id": "diff-to-sql",
+      "from": "diff-engine",
       "to": "sqlite",
-      "label": "DiffEntry rows",
+      "label": "--sql / --raw-query"
+    },
+    {
+      "id": "trend-to-sql",
+      "from": "trend-engine",
+      "to": "sqlite",
+      "label": "--sql / --raw-query"
+    },
+    {
+      "id": "diff-to-cli",
+      "from": "diff-engine",
+      "to": "cli-out",
+      "label": "rows + summary",
       "variant": "emphasis"
     },
     {
-      "id": "filter-select",
+      "id": "trend-to-cli",
+      "from": "trend-engine",
+      "to": "cli-out",
+      "label": "leak metrics",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sql-to-html",
       "from": "sqlite",
-      "to": "sql-filter",
-      "label": "SELECT",
-      "variant": "emphasis"
-    },
-    {
-      "id": "raw-select",
-      "from": "sqlite",
-      "to": "raw-query",
-      "label": "SELECT"
-    },
-    {
-      "id": "report-out",
-      "from": "sql-filter",
-      "to": "diff-report",
-      "label": "sorted rows",
-      "variant": "emphasis"
-    },
-    {
-      "id": "raw-out",
-      "from": "raw-query",
-      "to": "raw-rows",
-      "label": "result set"
+      "to": "html-out",
+      "label": "filtered series"
     }
   ]
 }

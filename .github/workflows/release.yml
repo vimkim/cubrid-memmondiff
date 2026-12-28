@@ -17,24 +17,39 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.23.2"
+          go-version-file: go.mod
 
-      - name: Install Zig
-        uses: mlugg/setup-zig@v1
-        with:
-          version: 0.13.0
+      - name: Verify before release
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          CGO_ENABLED=0 go test ./...
+          CGO_ENABLED=0 go build -o memmondiff ./cmd/memmondiff
+          ./test/test_ycsb.sh
+          rm -f memmondiff
 
-      - name: Build Linux binary
-        run: CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o memmondiff-linux-amd64 ./cmd/memmondiff
-
-      - name: Build Windows binary
-        run: CGO_ENABLED=1 CC="zig cc -target x86_64-windows" GOOS=windows GOARCH=amd64 go build -o memmondiff-windows-amd64.exe ./cmd/memmondiff
+      - name: Build static binaries
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          LDFLAGS="-s -w -X main.version=${GITHUB_REF_NAME}"
+          GOOS=linux GOARCH=amd64 go build -ldflags="${LDFLAGS}" -o memmondiff-linux-amd64 ./cmd/memmondiff
+          GOOS=linux GOARCH=arm64 go build -ldflags="${LDFLAGS}" -o memmondiff-linux-arm64 ./cmd/memmondiff
+          GOOS=darwin GOARCH=amd64 go build -ldflags="${LDFLAGS}" -o memmondiff-darwin-amd64 ./cmd/memmondiff
+          GOOS=darwin GOARCH=arm64 go build -ldflags="${LDFLAGS}" -o memmondiff-darwin-arm64 ./cmd/memmondiff
+          GOOS=windows GOARCH=amd64 go build -ldflags="${LDFLAGS}" -o memmondiff-windows-amd64.exe ./cmd/memmondiff
+          sha256sum memmondiff-linux-amd64 memmondiff-linux-arm64 memmondiff-darwin-amd64 memmondiff-darwin-arm64 memmondiff-windows-amd64.exe > SHA256SUMS.txt
 
       - name: Create Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         uses: softprops/action-gh-release@v2
         with:
+          generate_release_notes: true
           files: |
             memmondiff-linux-amd64
+            memmondiff-linux-arm64
+            memmondiff-darwin-amd64
+            memmondiff-darwin-arm64
             memmondiff-windows-amd64.exe
+            SHA256SUMS.txt

@@ -1,0 +1,12 @@
+====================cubrid memmon====================
+Server Name: demodb
+Total Memory Usage(Bytes): 151968
+
+Total Metainfo Memory Usage(Bytes): 1024
+
+-----------------------------------------------------
+	File Name                                                                                            |      Memory Usage(Ratio)
+	storage/page_buffer.c:4939                                                                           |            120000( 78%)
+	transaction/log_tran_table.c:219                                                                     |             31432( 20%)
+	base/memory_wrapper.cpp:61                                                                           |               536(  0%)
+-----------------------------------------------------

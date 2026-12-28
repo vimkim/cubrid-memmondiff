@@ -2,13 +2,13 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/hero-light.svg">
-    <img src="./assets/readme/hero-light.svg" width="100%" alt="memmondiff: a Go CLI that diffs two CUBRID memmon dumps and filters the result with SQL">
+    <img src="./assets/readme/hero-light.svg" width="100%" alt="memmondiff: pure-Go CLI to diff, trend, and collect CUBRID memmon dumps">
   </picture>
 </p>
 
 <p align="center"><strong>English</strong> · <a href="./README.ko.md">한국어</a></p>
 
-memmondiff compares two CUBRID memmon dumps and prints how much memory each allocation site (`file.c:line`) gained or lost. You can filter and sort the result with a SQL `WHERE` clause or run your own SQL query.
+memmondiff is a zero-CGO Go CLI for analyzing CUBRID `cubrid memmon` dumps. It compares two snapshots (`diff`), detects monotonic memory leak candidates across N snapshots (`trend`), runs periodic snapshot capture (`collect`), queries results with embedded pure-Go SQLite (`modernc.org/sqlite`), and writes self-contained offline HTML reports.
 
 ## How it works
 
@@ -16,118 +16,138 @@ memmondiff compares two CUBRID memmon dumps and prints how much memory each allo
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/how-it-works-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/how-it-works-light.svg">
-    <img src="./assets/readme/how-it-works-light.svg" width="100%" alt="memmondiff data flow: two memmon dumps, diff entries, an in-memory SQLite table, then a --sql filter or a --raw-query, then stdout">
+    <img src="./assets/readme/how-it-works-light.svg" width="100%" alt="memmondiff data flow: collect or snapshot inputs, header and site parser, diff or trend engine backed by pure-Go SQLite, and structured stdout or offline HTML output">
   </picture>
 </p>
 
-memmondiff reads the `File Name | Memory Usage` rows of both dumps and computes `after - before` for every allocation site. Sites that exist only in the after dump count as new. The rows go into an in-memory SQLite table named `entries`. By default memmondiff selects from that table with your `--sql` clause and sorts by diff. `--raw-query` runs your SQL instead and prints the raw result set.
+memmondiff parses both standard `cubrid memmon` dumps and debug `finalize_dump.txt` files, extracting `Server Name`, `Total Memory Usage`, `for meta info`, and per-site (`module/file.c:line`) rows. The `diff` and `trend` engines load parsed rows into an in-memory SQLite database so built-in filter flags and `--sql` / `--raw-query` run over the same schema, then render aligned tables, `--plain`, `--json`, `--csv`, `--tsv`, or standalone `--html` reports.
 
 ## Quickstart
 
-Download the Linux binary from the latest release and compare two dumps:
+Download a static binary from the [latest release](https://github.com/vimkim/cubrid-memmondiff/releases/latest) (`linux-amd64`, `linux-arm64`, `darwin-amd64`, `darwin-arm64`, `windows-amd64.exe`):
 
 ```bash
 wget https://github.com/vimkim/cubrid-memmondiff/releases/latest/download/memmondiff-linux-amd64
 chmod +x memmondiff-linux-amd64
-./memmondiff-linux-amd64 before.txt after.txt
+./memmondiff-linux-amd64 diff --human --changed before.memmon after.memmon
 ```
 
-The release also ships `memmondiff-windows-amd64.exe`. To build from a clone instead, you need Go, a C compiler for go-sqlite3, and `just`:
-
-```bash
-git clone https://github.com/vimkim/cubrid-memmondiff && cd cubrid-memmondiff
-just run-ycsb    # build ./memmondiff and diff the bundled YCSB snapshots
-just --choose    # pick any other recipe from a menu
-```
-
-To install with Go alone (a C compiler is still required for go-sqlite3):
+Or install directly with Go (no C compiler required):
 
 ```bash
 go install github.com/vimkim/cubrid-memmondiff/cmd/memmondiff@latest
 ```
 
-`go install` and `just install` both put `memmondiff` in `$(go env GOPATH)/bin`.
+From a local clone, run `just --choose` or the bundled YCSB / trend recipes:
+
+```bash
+git clone https://github.com/vimkim/cubrid-memmondiff && cd cubrid-memmondiff
+just run-diff     # compare testdata/ycsb_before and testdata/ycsb_after
+just run-trend    # detect monotonic leaks in testdata/trend/
+just --choose     # pick any recipe from the menu
+```
 
 ## Usage
 
-```text
-memmondiff [flags] <before_file> <after_file>
+### `diff` — compare two snapshots
+
+```bash
+# Default site-level diff
+memmondiff diff before.memmon after.memmon
+
+# Module-level summary of changed sites in IEC units
+memmondiff diff --group-by module --changed --human before.memmon after.memmon
+
+# Filter with SQL WHERE and export an offline HTML report for JIRA
+memmondiff diff --sql "diff >= 1000000 AND before <> 0" --html diff.html before.memmon after.memmon
+
+# Machine-readable JSON or tab-separated plain output
+memmondiff diff --json before.memmon after.memmon | jq '.data.summary'
+memmondiff diff --plain --growing before.memmon after.memmon
 ```
+
+`diff` compares `Header Total`, `Meta Info`, and `Entries Sum`, and warns on `stderr` if `Header Total != Entries Sum` or server names mismatch.
+
+### `trend` — detect leak trends across multiple snapshots
+
+```bash
+# Analyze a collected directory (reads manifest.json or natural-sorted filenames)
+memmondiff trend --human --sort leak-score ./memmon_demodb/
+
+# Focus on monotonic growth suspects (>= 64 KiB, R^2 >= 0.85)
+memmondiff trend --monotonic --min-growth 65536 --min-r2 0.85 --html leak.html mm_*.memmon
+
+# Aggregate by module or run a custom SQL query across snapshots/samples/trends
+memmondiff trend --group-by module ./snaps/
+memmondiff trend --raw-query "SELECT filename, net_diff, r2 FROM trends WHERE monotonic = 1 ORDER BY leak_score DESC" ./snaps/
+```
+
+For each allocation site (`site`, `file`, or `module`), `trend` computes `First`, `Last`, `Min`, `Max`, `NetDiff`, `StepIncreases`, `StepDecreases`, `Monotonic` (`StepDecreases == 0 && NetDiff > 0`), `StrictlyMonotonic`, OLS `Slope` & `R2`, `LeakScore`, and a compact sparkline.
+
+### `collect` — periodic `cubrid memmon` capture
+
+```bash
+# Collect 10 snapshots every 30s and automatically analyze + export HTML
+memmondiff collect --db demodb --interval 30s --count 10 --out ./snaps --analyze --html leak.html
+
+# Preview command without executing (DBA password is read via --password-file or MEMMONDIFF_DBA_PASSWORD)
+memmondiff collect --db demodb --interval 1m --duration 30m --password-file ~/.cubrid_dba_pw --dry-run
+```
+
+`collect` writes snapshots atomically (`0001_<UTC>.memmon`), maintains `<out>/manifest.json`, logs per-tick deltas and the biggest grower to `stderr`, and handles `SIGINT`/`SIGTERM` cleanly.
+
+### Global flags and exit codes
 
 | Flag | Default | Effect |
 |---|---|---|
-| `--sql` | none | SQL `WHERE` clause applied to the `entries` table |
-| `--raw-query` | none | Experimental. Runs any SQL against `entries` and prints pipe-separated rows |
-| `--pretty-print` | off | Prints numbers with comma separators |
-| `--color` | `auto` | `auto`, `always`, or `never`. Growth is red, shrinkage is green, `(new)` is yellow |
-| `--min` | no limit | Deprecated. Hides entries whose diff is below the value. Use `--sql "diff >= N"` |
-| `--no-new` | off | Deprecated. Hides entries absent from the before dump. Use `--sql "before <> 0"` |
-| `--sort` | `diff` | Deprecated. Sorts by `diff` (largest first) or `filename` |
+| `--format` | `table` | `table`, `plain`, `json`, `csv`, or `tsv` |
+| `--json` / `--plain` | off | Shorthand for `--format json` / `--format plain` |
+| `--color` | `auto` | `auto`, `always`, or `never` (respects `NO_COLOR`, `FORCE_COLOR`, `TERM=dumb`) |
+| `--no-color` | off | Disable ANSI color sequences |
+| `-q, --quiet` | off | Suppress summary headers and diagnostics |
+| `-v, --verbose` | off | Include executed SQL in `table` output |
 
-Examples:
+Exit codes: `0` success, `1` runtime/domain failure (file error, invalid dump, SQL error), `2` invalid CLI usage or flags, `130` interrupted before capturing any snapshot.
 
-```bash
-# Every allocation site, largest growth first
-memmondiff before.txt after.txt
+### SQLite tables (`--sql` and `--raw-query`)
 
-# Sites that grew by at least 1 MB
-memmondiff --sql "diff >= 1000000" before.txt after.txt
-
-# Heap-related sites that changed, with comma separators
-memmondiff --pretty-print --sql "filename LIKE '%heap%' AND diff <> 0" before.txt after.txt
-
-# Sum the growth of sites that grew by at least 10000 bytes
-memmondiff --raw-query "SELECT SUM(diff) FROM entries WHERE diff >= 10000" before.txt after.txt
-```
-
-Output of `--sql "diff >= 1000000"` on the bundled snapshots in `testdata/`:
-
-```text
-Query: SELECT filename, diff, after, before FROM entries WHERE diff >= 1000000 ORDER BY diff DESC
-query/vacuum.c:3608                                |      5899320 (=     5899320 -           0) (new)
-transaction/log_tran_table.c:3334                  |      4929600 (=     4929600 -           0) (new)
-transaction/log_compress.c:206                     |      3400504 (=     3400504 -           0) (new)
-query/vacuum.c:3589                                |      2881080 (=     2881080 -           0) (new)
-base/memory_alloc.c:467                            |      2576096 (=     2598800 -       22704) 
-transaction/log_append.cpp:1806                    |      1421464 (=     1421464 -           0) (new)
-
-# Total Diff: 23349520
-```
-
-Each row reads `site | diff (= after - before) status`. The status is `(new)`, `(removed)`, or `(unchanged)`. `# Total Diff` sums every site in both dumps, including rows that `--sql`, `--min`, or `--no-new` hide.
-
-`--raw-query` and `--sql` read this table. The schema may change between releases.
+`diff` exposes:
 
 ```sql
 CREATE TABLE entries (
-    filename TEXT,
-    diff INTEGER,
-    after INTEGER,
-    before INTEGER
-)
+    filename TEXT, module TEXT, file TEXT, line INTEGER,
+    before INTEGER, after INTEGER, diff INTEGER, pct REAL, status TEXT
+);
+CREATE TABLE summary (...);
 ```
 
-### Screenshots
+`trend` exposes:
 
-Default mode on Linux:
+```sql
+CREATE TABLE snapshots (snapshot_idx INTEGER PRIMARY KEY, label TEXT, source TEXT, server_name TEXT, timestamp_utc TEXT, header_total_bytes INTEGER, meta_info_bytes INTEGER, entries_sum_bytes INTEGER, delta_prev INTEGER, delta_first INTEGER);
+CREATE TABLE samples   (snapshot_idx INTEGER, filename TEXT, module TEXT, file TEXT, line INTEGER, bytes INTEGER);
+CREATE TABLE trends    (filename TEXT, module TEXT, file TEXT, line INTEGER, first INTEGER, last INTEGER, min INTEGER, max INTEGER, net_diff INTEGER, peak_diff INTEGER, pct REAL, step_increases INTEGER, step_decreases INTEGER, step_non_decreasing INTEGER, steps INTEGER, monotonic INTEGER, strictly_monotonic INTEGER, slope_per_step REAL, slope_per_sec REAL, r2 REAL, leak_score REAL);
+```
 
-![memmondiff default output in a Linux terminal](https://github.com/user-attachments/assets/9c6e3654-c8cb-4cbe-8233-cc8ff3638e9b)
+### Upgrading from v0.1.x
 
-Raw query mode:
+v0.2.0 moves to explicit subcommands (`diff`, `trend`, `collect`, `version`) and drops `--min`, `--no-new`, and top-level positional syntax:
 
-![memmondiff raw query mode output in a terminal](https://github.com/user-attachments/assets/e39c537a-941b-46c7-afc1-a2a33c3e1da6)
+- `memmondiff before after` -> `memmondiff diff before after`
+- `--min=N` -> `--min-diff=N`
+- `--no-new` -> `--exclude-new`
 
 ## Development
 
 ```bash
-just build             # build ./memmondiff for linux/amd64 with CGO
-just tests             # compare the YCSB diff with testdata/expected_ycsb.txt
+just build             # build static ./memmondiff (CGO_ENABLED=0)
+just tests             # go test -race ./... + golden YCSB diff check
 just check             # go vet and gofmt check
-just build-release     # memmondiff-linux-amd64 and memmondiff-windows-amd64.exe
+just build-release     # static binaries for linux/darwin/windows
 just readme-diagrams   # regenerate assets/readme/how-it-works-*.svg
 ```
 
-`just build-release` cross-compiles the Windows binary with `zig cc`, because go-sqlite3 needs CGO. Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds both binaries and attaches them to a GitHub release. `just readme-diagrams` reads `assets/readme/source/how-it-works.json` and needs Node.js and the archify skill. Set `ARCHIFY` if the skill is not in `~/.claude/skills/archify`.
+Pushing a `v*` tag runs `.github/workflows/release.yml` and attaches binaries for Linux (`amd64`/`arm64`), macOS (`amd64`/`arm64`), Windows (`amd64`), and `SHA256SUMS.txt` to the GitHub release.
 
 ## License
 

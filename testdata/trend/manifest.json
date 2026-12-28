@@ -1,0 +1,50 @@
+{
+  "db_name": "demodb",
+  "out_dir": "testdata/trend",
+  "interval_seconds": 60,
+  "started_at": "2026-12-28T00:00:00Z",
+  "updated_at": "2026-12-28T00:03:00Z",
+  "command_preview": "cubrid memmon -o <snapshot> demodb",
+  "snapshots": [
+    {
+      "index": 1,
+      "file": "0001_20261228T000000Z.memmon",
+      "timestamp": "2026-12-28T00:00:00Z",
+      "server_name": "demodb",
+      "header_total_bytes": 1324160,
+      "meta_info_bytes": 16384,
+      "entries_sum_bytes": 1324160,
+      "duration_ms": 12
+    },
+    {
+      "index": 2,
+      "file": "0002_20261228T000100Z.memmon",
+      "timestamp": "2026-12-28T00:01:00Z",
+      "server_name": "demodb",
+      "header_total_bytes": 1471680,
+      "meta_info_bytes": 16896,
+      "entries_sum_bytes": 1471680,
+      "duration_ms": 11
+    },
+    {
+      "index": 3,
+      "file": "0003_20261228T000200Z.memmon",
+      "timestamp": "2026-12-28T00:02:00Z",
+      "server_name": "demodb",
+      "header_total_bytes": 1578160,
+      "meta_info_bytes": 17408,
+      "entries_sum_bytes": 1578160,
+      "duration_ms": 12
+    },
+    {
+      "index": 4,
+      "file": "0004_20261228T000300Z.memmon",
+      "timestamp": "2026-12-28T00:03:00Z",
+      "server_name": "demodb",
+      "header_total_bytes": 1742016,
+      "meta_info_bytes": 17920,
+      "entries_sum_bytes": 1742016,
+      "duration_ms": 10
+    }
+  ]
+}
