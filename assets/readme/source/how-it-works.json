@@ -11,7 +11,7 @@
       "url": "https://github.com/vimkim/cubrid-memmondiff",
       "provider": "github",
       "link_mode": "web",
-      "revision": "HEAD"
+      "revision": "f9ade35d888fb3f56701f70487a5e3b6dcdea18b"
     }
   },
   "stages": [
