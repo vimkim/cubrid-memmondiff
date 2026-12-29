@@ -3,11 +3,11 @@
   <desc id="desc">memmondiff is a pure-Go CLI for CUBRID memmon snapshots: diff two dumps, detect monotonic memory leak trends across multiple snapshots, collect periodic dumps, and export offline HTML or SQLite-filtered reports.</desc>
   <rect x="1" y="1" width="1198" height="238" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
   <rect x="48" y="56" width="4" height="128" fill="#2dd4bf"/>
-  <text x="76" y="84" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e" letter-spacing="1">PURE-GO CLI · CUBRID MEMMON</text>
-  <text x="74" y="140" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="52" font-weight="700" fill="#f0f6fc">memmondiff</text>
-  <text x="76" y="178" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="21" fill="#c9d1d9">Diff, trend, and collect CUBRID memmon dumps.</text>
+  <text x="76" y="84" font-family="ui-monospace, &quot;Cascadia Mono&quot;, &quot;Cascadia Code&quot;, Consolas, &quot;SF Mono&quot;, SFMono-Regular, Menlo, &quot;Liberation Mono&quot;, &quot;DejaVu Sans Mono&quot;, &quot;Malgun Gothic&quot;, monospace" font-size="18" fill="#8b949e" letter-spacing="1">PURE-GO CLI · CUBRID MEMMON</text>
+  <text x="74" y="140" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI Variable&quot;, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, &quot;Liberation Sans&quot;, &quot;Malgun Gothic&quot;, sans-serif" font-size="52" font-weight="700" fill="#f0f6fc">memmondiff</text>
+  <text x="76" y="178" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI Variable&quot;, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, &quot;Liberation Sans&quot;, &quot;Malgun Gothic&quot;, sans-serif" font-size="21" fill="#c9d1d9">Diff, trend, and collect CUBRID memmon dumps.</text>
   <rect x="612" y="30" width="556" height="180" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
-  <g font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18">
+  <g font-family="ui-monospace, &quot;Cascadia Mono&quot;, &quot;Cascadia Code&quot;, Consolas, &quot;SF Mono&quot;, SFMono-Regular, Menlo, &quot;Liberation Mono&quot;, &quot;DejaVu Sans Mono&quot;, &quot;Malgun Gothic&quot;, monospace" font-size="18">
     <text x="636" y="64" fill="#8b949e">$ <tspan fill="#f0f6fc">memmondiff trend --monotonic ./snaps</tspan></text>
     <text x="636" y="102" fill="#c9d1d9">query/xasl_cache.c:406  | <tspan fill="#2dd4bf">+384 KiB</tspan> | R2 1.00</text>
     <text x="636" y="132" fill="#c9d1d9">query/vacuum.c:3608     | <tspan fill="#2dd4bf">+5.6 MiB</tspan> | STRICT</text>
